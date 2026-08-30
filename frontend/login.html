@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FINWISE — Sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0E1220;
+    --surface:#161B2C;
+    --surface-2:#1E2438;
+    --border:#2A3149;
+    --text:#EDEFF6;
+    --text-dim:#8991AC;
+    --text-faint:#5B6280;
+    --twin:#7C86FF;
+    --twin-soft:rgba(124,134,255,.14);
+    --risk-high:#F2645A;
+    --radius:16px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:
+      radial-gradient(1100px 560px at 12% -10%, rgba(124,134,255,.16), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(53,208,160,.10), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .card{
+    width:100%; max-width:420px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:36px 32px;
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-family:'Fraunces', serif; font-weight:600; font-size:20px; margin-bottom:6px;}
+  .brand .dot{width:9px; height:9px; border-radius:50%; background:var(--twin); box-shadow:0 0 0 4px var(--twin-soft);}
+  .sub{color:var(--text-dim); font-size:14px; margin-bottom:28px;}
+
+  .tabs{display:flex; border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:24px;}
+  .tab{flex:1; text-align:center; padding:10px; font-size:14px; font-weight:600; cursor:pointer; color:var(--text-dim); background:var(--surface-2);}
+  .tab.active{color:#0E1220; background:var(--twin);}
+
+  form{display:none;}
+  form.active{display:block;}
+  .field{margin-bottom:16px;}
+  .field label{display:block; font-size:13px; color:var(--text-dim); margin-bottom:6px;}
+  .field input{
+    width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    border-radius:10px; padding:11px 14px; font-size:14.5px; font-family:'Inter',sans-serif;
+  }
+  .field input:focus{outline:none; border-color:var(--twin);}
+
+  .btn{
+    width:100%; font-family:'Inter', sans-serif; font-weight:600; font-size:14.5px; border:none; cursor:pointer;
+    padding:13px 22px; border-radius:10px; background:var(--twin); color:#0E1220;
+    box-shadow:0 8px 24px -8px rgba(124,134,255,.55); margin-top:6px;
+  }
+  .btn:hover{opacity:.92;}
+  .btn:disabled{opacity:.6; cursor:not-allowed;}
+
+  .msg{font-size:13px; margin-top:14px; min-height:18px;}
+  .msg.error{color:var(--risk-high);}
+  .msg.ok{color:#35D0A0;}
+
+  .back{display:block; text-align:center; margin-top:22px; font-size:13px; color:var(--text-faint); text-decoration:none;}
+  .back:hover{color:var(--text-dim);}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="brand"><span class="dot"></span>finwise</div>
+  <div class="sub">Sign in to build your financial twin and run simulations.</div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="login">Log in</div>
+    <div class="tab" data-tab="register">Register</div>
+  </div>
+
+  <form id="loginForm" class="active">
+    <div class="field">
+      <label for="loginEmail">Email</label>
+      <input type="email" id="loginEmail" autocomplete="email" required>
+    </div>
+    <div class="field">
+      <label for="loginPassword">Password</label>
+      <input type="password" id="loginPassword" autocomplete="current-password" required>
+    </div>
+    <button type="submit" class="btn" id="loginBtn">Log in</button>
+  </form>
+
+  <form id="registerForm">
+    <div class="field">
+      <label for="registerName">Name</label>
+      <input type="text" id="registerName" autocomplete="name" required>
+    </div>
+    <div class="field">
+      <label for="registerEmail">Email</label>
+      <input type="email" id="registerEmail" autocomplete="email" required>
+    </div>
+    <div class="field">
+      <label for="registerPassword">Password (min 8 characters)</label>
+      <input type="password" id="registerPassword" autocomplete="new-password" minlength="8" required>
+    </div>
+    <button type="submit" class="btn" id="registerBtn">Create account</button>
+  </form>
+
+  <div class="msg" id="msg"></div>
+  <a href="index.html" class="back">← Back to FINWISE</a>
+</div>
+
+<script>
+const API_BASE = 'http://localhost:4000/api';
+
+const tabs = document.querySelectorAll('.tab');
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const msg = document.getElementById('msg');
+
+tabs.forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    tabs.forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const isLogin = tab.dataset.tab === 'login';
+    loginForm.classList.toggle('active', isLogin);
+    registerForm.classList.toggle('active', !isLogin);
+    msg.textContent = '';
+    msg.className = 'msg';
+  });
+});
+
+function showMsg(text, isError){
+  msg.textContent = text;
+  msg.className = 'msg ' + (isError ? 'error' : 'ok');
+}
+
+// After a successful login/register, hand the token to index.html via the URL
+// (kept in memory there, never written to browser storage) and go there.
+function goToApp(token, email){
+  const url = `index.html?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
+  window.location.href = url;
+}
+
+loginForm.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  showMsg('Signing in…', false);
+  try{
+    const res = await fetch(`${API_BASE}/auth/login`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'Login failed');
+    showMsg('Signed in — redirecting…', false);
+    goToApp(data.token, data.user.email);
+  }catch(err){
+    showMsg(err.message, true);
+    btn.disabled = false;
+  }
+});
+
+registerForm.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('registerName').value.trim();
+  const email = document.getElementById('registerEmail').value.trim();
+  const password = document.getElementById('registerPassword').value;
+  const btn = document.getElementById('registerBtn');
+  btn.disabled = true;
+  showMsg('Creating your account…', false);
+  try{
+    const res = await fetch(`${API_BASE}/auth/register`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ name, email, password })
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'Registration failed');
+    showMsg('Account created — redirecting…', false);
+    goToApp(data.token, data.user.email);
+  }catch(err){
+    showMsg(err.message, true);
+    btn.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>
